@@ -1,36 +1,52 @@
 name: Update Schedule
+
 on:
   schedule:
-    - cron: "0 15 * * 1,2,3,4,5,6" # 火曜〜日曜0時(JST)
+    - cron: "0 15 * * 1,2,3,4,5,6" # 火曜〜日曜 0時(JST)
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   new-events:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "18"
+          node-version: "26"
           cache: "npm"
+
       - name: Install dependencies
         run: npm ci
+
       - name: Create player.yaml
+        env:
+          PLAYER_YAML_CONTENT: ${{ vars.PLAYER_YAML_CONTENT }}
         run: |
-          cat > src/player.yaml << 'EOF'
-          ${{ vars.PLAYER_YAML_CONTENT }}
-          EOF
+          printf '%s\n' "$PLAYER_YAML_CONTENT" > src/player.yaml
+
       - name: Create .env file
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
         run: |
-          cat > .env << EOF
-          DISCORD_WEBHOOK_URL=${{ secrets.DISCORD_WEBHOOK_URL }}
-          GOOGLE_CALENDAR_ID=${{ secrets.GOOGLE_CALENDAR_ID }}
-          GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET=${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GOOGLE_REFRESH_TOKEN=${{ secrets.GOOGLE_REFRESH_TOKEN }}
-          EOF
+          {
+            printf 'DISCORD_WEBHOOK_URL=%s\n' "$DISCORD_WEBHOOK_URL"
+            printf 'GOOGLE_CALENDAR_ID=%s\n' "$GOOGLE_CALENDAR_ID"
+            printf 'GOOGLE_CLIENT_ID=%s\n' "$GOOGLE_CLIENT_ID"
+            printf 'GOOGLE_CLIENT_SECRET=%s\n' "$GOOGLE_CLIENT_SECRET"
+            printf 'GOOGLE_REFRESH_TOKEN=%s\n' "$GOOGLE_REFRESH_TOKEN"
+          } > .env
+
       - name: Run new events check
         env:
           TZ: Asia/Tokyo
