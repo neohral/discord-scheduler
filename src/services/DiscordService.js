@@ -69,7 +69,7 @@ class DiscordService {
 
     async sendWeeklySchedule(eventsByDay) {
         if (Object.keys(eventsByDay).length === 0) {
-            await this.sendMessage('📅 **今週の予定**\n今週の予定はありません。');
+            console.log('今週の予定はありません')
             return;
         }
 
